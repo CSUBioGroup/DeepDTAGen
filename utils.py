@@ -4,7 +4,7 @@ from math import sqrt
 from scipy import stats
 from torch_geometric.data import InMemoryDataset
 from torch_geometric.loader import DataLoader
-from sklearn.metrics import auc,precision_recall_curve
+from sklearn.metrics import auc,precision_recall_curve,average_precision_score
 from torch_geometric import data as DATA
 import torch
 from torch.nn.utils.rnn import pad_sequence
@@ -243,10 +243,27 @@ def get_auc(y_true,y_pred):
     roc_aupr = auc(recall,precision)
     return roc_aupr
 
-def get_aupr(predictions, true_labels, threshold):
-    """Calculate Area Under Precision-Recall Curve (AUPR) at a given threshold."""
-    binary_pred = (predictions > threshold).astype(int)
-    binary_true = (true_labels > threshold).astype(int)
-    
-    # Calculate AUPR
-    return average_precision_score(binary_true, binary_pred)
+def get_aupr(predictions, true_labels, threshold=None, binarize_predictions=False):
+    """Area Under the Precision-Recall Curve.
+
+    true_labels are binarised at `threshold` to form the positive class.
+    predictions are kept as continuous scores, because average precision ranks
+    them; thresholding the scores first collapses the curve to a single point.
+    Pass binarize_predictions=True to reproduce the original behaviour.
+    If threshold is None, true_labels are assumed to be binary already.
+    Returns nan when the threshold leaves only one class, which is undefined.
+    """
+    predictions = np.asarray(predictions, dtype=float).ravel()
+    true_labels = np.asarray(true_labels, dtype=float).ravel()
+
+    if threshold is None:
+        binary_true = (true_labels > 0).astype(int)
+        scores = predictions
+    else:
+        binary_true = (true_labels > threshold).astype(int)
+        scores = (predictions > threshold).astype(int) if binarize_predictions else predictions
+
+    if binary_true.min() == binary_true.max():
+        return float('nan')
+
+    return average_precision_score(binary_true, scores)

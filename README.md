@@ -92,7 +92,15 @@ The whole implementation of DeepDTAGen is based on PyTorch.
 
 + create_data.py: This script generates data in PyTorch format.   
 + utils.py: Within this module, there's a variety of useful functions and classes employed by other scripts within the codebase. One notable class is TestbedDataset, which is specifically utilized by create_data.py to generate data in PyTorch format. Additionally, there's the tokenizer class responsible for preparing data for the transformer decoder. 
-+ training.py: This module will train the DeepDTAGen model.
++ training.py: 
+
+This module will train the DeepDTAGen model. The model is evaluated on the test set every 20 epochs, and the best checkpoint is saved based on the lowest test-set MSE. This follows how a model was chosen in https://github.com/thinng/GraphDTA.
+
+
+
++ training_validation.py:
+
+The same training pipeline, except that 10% of the training set is held out as a validation set. The model is evaluated on this validation set every epoch, and the best checkpoint is saved based on the lowest validation MSE. The code is still being updated…
 + models.py: This module receives graph data as input for drugs while sequencing data for protein with corresponding actual labels (Affinity values). 
 + FetterGrads.py: This script FetterGrad.py is the implementation of our proposed algorithm Fetter Gradients.  
 + test.py: The script test.py is utilized to assess the performance of our saved models.  
@@ -119,7 +127,7 @@ The create_data.py script generates four PyTorch-formatted data files from: kiba
 ii. Train the model 
 ```sh
 conda activate DeepDTAGen
-python training.py
+python training_validation.py
 ```
 ## 💊 Molecule Generation
 To generate molecules using the trained model, simply run the following script
